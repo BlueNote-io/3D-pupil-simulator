@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador 3D de Dirección de Pupilas</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #12161f;
+      color: #f1f5f9;
+    }
+    #panel {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: 285px;
+      background: rgba(20, 26, 38, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+    h1 {
+      font-size: 16px;
+      margin: 0 0 12px 0;
+    }
+    .control {
+      margin-bottom: 12px;
+    }
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 4px;
+      color: #cbd5e1;
+    }
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+    }
+    input[type="color"] {
+      width: 36px;
+      height: 24px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    .presets {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.25);
+      cursor: pointer;
+      padding: 0;
+    }
+    .swatch:hover {
+      transform: scale(1.1);
+    }
+    button#resetBtn {
+      width: 100%;
+      padding: 8px;
+      border: none;
+      border-radius: 8px;
+      background: #3b82f6;
+      color: white;
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    button#resetBtn:hover {
+      background: #2563eb;
+    }
+    .hint {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div id="panel">
+    <h1>Control de Mirada 3D</h1>
+
+    <div class="control">
+      <label>Mirada horizontal (Yaw) <span id="yawVal">12°</span></label>
+      <input type="range" id="gazeYaw" min="-35" max="35" value="12" step="1">
+    </div>
+
+    <div class="control">
+      <label>Mirada vertical (Pitch) <span id="pitchVal">-4°</span></label>
+      <input type="range" id="gazePitch" min="-25" max="25" value="-4" step="1">
+    </div>
+
+    <div class="control">
+      <label>Convergencia (Cerca/Lejos) <span id="convVal">45%</span></label>
+      <input type="range" id="convergence" min="0" max="100" value="45" step="1">
+    </div>
+
+    <div class="control">
+      <label>Giro de cabeza <span id="headVal">0°</span></label>
+      <input type="range" id="headYaw" min="-25" max="25" value="0" step="1">
+    </div>
+
+    <div class="control">
+      <label>Color del iris <input type="color" id="irisColor" value="#3b82f6"></label>
+      <div class="presets">
+        <button class="swatch" style="background:#3b82f6" data-color="#3b82f6" title="Azul"></button>
+        <button class="swatch" style="background:#10b981" data-color="#10b981" title="Verde"></button>
+        <button class="swatch" style="background:#92400e" data-color="#92400e" title="Café"></button>
+        <button class="swatch" style="background:#a855f7" data-color="#a855f7" title="Violeta"></button>
+        <button class="swatch" style="background:#ef4444" data-color="#ef4444" title="Rojo"></button>
+        <button class="swatch" style="background:#f59e0b" data-color="#f59e0b" title="Ámbar"></button>
+      </div>
+    </div>
+
+    <button id="resetBtn">Centrar mirada</button>
+    <div class="hint">
+      Arrastra el mouse en la escena para rotar la cámara y usa la rueda para hacer zoom.
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x12161f);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.2, 6.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 0.1, 0);
+
+    // Luces
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    keyLight.position.set(3, 4, 5);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x8ab4f8, 0.45);
+    fillLight.position.set(-4, 1, 2);
+    scene.add(fillLight);
+
+    // Grupo principal de la cabeza
+    const headGroup = new THREE.Group();
+    scene.add(headGroup);
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6c2a8, roughness: 0.6 });
+    const headGeo = new THREE.SphereGeometry(1.15, 32, 32);
+    headGeo.scale(0.92, 1.15, 0.96);
+    const headMesh = new THREE.Mesh(headGeo, skinMat);
+    headGroup.add(headMesh);
+
+    // Nariz simple
+    const noseGeo = new THREE.ConeGeometry(0.18, 0.52, 16);
+    const noseMesh = new THREE.Mesh(noseGeo, skinMat);
+    noseMesh.rotation.x = Math.PI * 0.5;
+    noseMesh.position.set(0, -0.08, 1.12);
+    headGroup.add(noseMesh);
+
+    // Cejas simples
+    const browMat = new THREE.MeshStandardMaterial({ color: 0x3b2f2f, roughness: 0.8 });
+    const browGeo = new THREE.BoxGeometry(0.46, 0.08, 0.08);
+    const leftBrow = new THREE.Mesh(browGeo, browMat);
+    leftBrow.position.set(-0.42, 0.56, 0.96);
+    leftBrow.rotation.z = 0.06;
+    headGroup.add(leftBrow);
+
+    const rightBrow = new THREE.Mesh(browGeo, browMat);
+    rightBrow.position.set(0.42, 0.56, 0.96);
+    rightBrow.rotation.z = -0.06;
+    headGroup.add(rightBrow);
+
+    // Material compartido para ambos iris (cambia en tiempo real)
+    const irisMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.25 });
+
+    function createEye(xPos) {
+      const eyeGroup = new THREE.Group();
+      eyeGroup.position.set(xPos, 0.25, 0.86);
+
+      const scleraGeo = new THREE.SphereGeometry(0.26, 28, 28);
+      const scleraMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 });
+      const sclera = new THREE.Mesh(scleraGeo, scleraMat);
+      eyeGroup.add(sclera);
+
+      const irisGeo = new THREE.CircleGeometry(0.115, 28);
+      const iris = new THREE.Mesh(irisGeo, irisMat);
+      iris.position.z = 0.258;
+      eyeGroup.add(iris);
+
+      const pupilGeo = new THREE.CircleGeometry(0.055, 24);
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x09090b });
+      const pupil = new THREE.Mesh(pupilGeo, pupilMat);
+      pupil.position.z = 0.261;
+      eyeGroup.add(pupil);
+
+      const glintGeo = new THREE.CircleGeometry(0.02, 16);
+      const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const glint = new THREE.Mesh(glintGeo, glintMat);
+      glint.position.set(0.035, 0.035, 0.263);
+      eyeGroup.add(glint);
+
+      headGroup.add(eyeGroup);
+      return eyeGroup;
+    }
+
+    const leftEye = createEye(-0.42);
+    const rightEye = createEye(0.42);
+
+    // Controles
+    const yawInput = document.getElementById('gazeYaw');
+    const pitchInput = document.getElementById('gazePitch');
+    const convInput = document.getElementById('convergence');
+    const headInput = document.getElementById('headYaw');
+    const irisColorInput = document.getElementById('irisColor');
+
+    const yawVal = document.getElementById('yawVal');
+    const pitchVal = document.getElementById('pitchVal');
+    const convVal = document.getElementById('convVal');
+    const headVal = document.getElementById('headVal');
+
+    const resetBtn = document.getElementById('resetBtn');
+    resetBtn.addEventListener('click', () => {
+      yawInput.value = 0;
+      pitchInput.value = 0;
+      convInput.value = 0;
+      headInput.value = 0;
+      updateLabels();
+    });
+
+    function updateLabels() {
+      yawVal.textContent = `${yawInput.value}°`;
+      pitchVal.textContent = `${pitchInput.value}°`;
+      convVal.textContent = `${convInput.value}%`;
+      headVal.textContent = `${headInput.value}°`;
+    }
+
+    [yawInput, pitchInput, convInput, headInput].forEach(el => {
+      el.addEventListener('input', updateLabels);
+    });
+
+    // Cambio de color del iris
+    irisColorInput.addEventListener('input', (e) => {
+      irisMat.color.set(e.target.value);
+    });
+
+    document.querySelectorAll('.swatch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const color = btn.dataset.color;
+        irisColorInput.value = color;
+        irisMat.color.set(color);
+      });
+    });
+
+    updateLabels();
+
+    // Animación
+    const degToRad = THREE.MathUtils.degToRad;
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const targetYaw = degToRad(Number(yawInput.value));
+      const targetPitch = degToRad(-Number(pitchInput.value));
+      const convOffset = (Number(convInput.value) / 100) * degToRad(14);
+      const targetHeadYaw = degToRad(Number(headInput.value));
+
+      leftEye.rotation.y += ((targetYaw + convOffset) - leftEye.rotation.y) * 0.12;
+      rightEye.rotation.y += ((targetYaw - convOffset) - rightEye.rotation.y) * 0.12;
+
+      leftEye.rotation.x += (targetPitch - leftEye.rotation.x) * 0.12;
+      rightEye.rotation.x += (targetPitch - rightEye.rotation.x) * 0.12;
+
+      headGroup.rotation.y += (targetHeadYaw - headGroup.rotation.y) * 0.1;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
