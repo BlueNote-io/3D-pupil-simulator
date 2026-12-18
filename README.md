@@ -12,10 +12,20 @@ An interactive 3D face and eye-gaze reference tool built with **Three.js** to he
 
 ## How to Run Locally
 
+Serve the files over HTTP rather than opening `index.html` directly, since browsers restrict JavaScript module imports from `file://` URLs.
+
 1. Download or clone the repository.
-2. Open `index.html` in any modern web browser (no build step required).
+2. From the repository directory, run:
+
+   ```sh
+   python3 -m http.server 8000
+   ```
+3. Open <http://localhost:8000> in a modern browser. Keep the server running while using the simulator.
+
+No build step is required. The browser needs internet access to load Three.js from unpkg.
 
 ## Live Demo
 
-Once **GitHub Pages** is enabled on the `main` branch (`/` root), the app will be available at:
-`https://<your-username>.github.io/3D-pupil-simulator/`
+After GitHub Pages is configured to use **GitHub Actions** and the changes are merged to `main`, the simulator will be available at:
+
+<https://bluenote-io.github.io/3D-pupil-simulator/>
